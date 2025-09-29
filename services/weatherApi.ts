@@ -1,59 +1,91 @@
-// Weather API service
-// API Key: 75bcd1d9950d4ef394222325252609
+/**
+ * SERVICIO DE API DEL CLIMA (WeatherAPI)
+ * 
+ * Este archivo contiene todas las funciones y interfaces necesarias para interactuar
+ * con la API de WeatherAPI.com, proporcionando datos meteorológicos completos.
+ * 
+ * Características principales:
+ * - Datos meteorológicos actuales y pronósticos
+ * - Calidad del aire y índice UV
+ * - Alertas meteorológicas personalizadas
+ * - Recomendaciones de vestimenta inteligentes
+ * - Integración con geolocalización automática
+ * - Soporte para múltiples idiomas (español)
+ * 
+ * API Documentation: https://www.weatherapi.com/docs/
+ */
 
+// Clave de API para WeatherAPI.com
 const API_KEY = '75bcd1d9950d4ef394222325252609';
+// URL base para todas las peticiones a la API
 const BASE_URL = 'https://api.weatherapi.com/v1';
 
+/**
+ * Interface para datos de ciudades obtenidos de la búsqueda
+ * Utilizada en la funcionalidad de búsqueda de ubicaciones
+ */
 export interface CityData {
-  id: number;
-  name: string;
-  region: string;
-  country: string;
-  lat: number;
-  lon: number;
-  url: string;
+  id: number;        // ID único de la ciudad en WeatherAPI
+  name: string;      // Nombre de la ciudad
+  region: string;    // Región o estado
+  country: string;   // País
+  lat: number;       // Latitud en grados decimales
+  lon: number;       // Longitud en grados decimales
+  url: string;       // URL de la ciudad en WeatherAPI
 }
 
-// Nueva interfaz para calidad del aire
+/**
+ * Interface para datos de calidad del aire
+ * Incluye mediciones de contaminantes principales y índices de calidad
+ */
 export interface AirQualityData {
-  co: number;
-  no2: number;
-  o3: number;
-  so2: number;
-  pm2_5: number;
-  pm10: number;
-  'us-epa-index': number;
-  'gb-defra-index': number;
+  co: number;                // Monóxido de carbono (μg/m³)
+  no2: number;               // Dióxido de nitrógeno (μg/m³)
+  o3: number;                // Ozono (μg/m³)
+  so2: number;               // Dióxido de azufre (μg/m³)
+  pm2_5: number;             // Partículas PM2.5 (μg/m³)
+  pm10: number;              // Partículas PM10 (μg/m³)
+  'us-epa-index': number;    // Índice EPA de Estados Unidos (1-6)
+  'gb-defra-index': number;  // Índice DEFRA del Reino Unido (1-10)
 }
 
-// Nueva interfaz para datos UV extendidos
+/**
+ * Interface para datos UV extendidos
+ * Proporciona información detallada sobre radiación ultravioleta
+ */
 export interface UVData {
-  uv: number;
-  uv_index_max: number;
-  uv_index_clear_sky_max: number;
-  uv_forecast: Array<{
-    time: string;
-    uv: number;
+  uv: number;                          // Índice UV actual
+  uv_index_max: number;                // Índice UV máximo del día
+  uv_index_clear_sky_max: number;      // Índice UV máximo con cielo despejado
+  uv_forecast: Array<{                 // Pronóstico UV por horas
+    time: string;                      // Hora en formato ISO
+    uv: number;                        // Índice UV para esa hora
   }>;
 }
 
-// Nueva interfaz para alertas personalizadas
+/**
+ * Interface para configuración de alertas personalizadas
+ * Permite crear alertas basadas en diferentes condiciones meteorológicas
+ */
 export interface AlertConfig {
-  id: string;
-  type: 'temperature_high' | 'temperature_low' | 'rain' | 'wind' | 'uv' | 'air_quality';
-  enabled: boolean;
-  value: number;
-  city: string;
-  message: string;
-  useCurrentLocation?: boolean;
+  id: string;                                                                          // ID único de la alerta
+  type: 'temperature_high' | 'temperature_low' | 'rain' | 'wind' | 'uv' | 'air_quality';  // Tipo de alerta
+  enabled: boolean;                                                                    // Si la alerta está activa
+  value: number;                                                                       // Valor umbral para disparar la alerta
+  city: string;                                                                        // Ciudad a monitorear
+  message: string;                                                                     // Mensaje personalizado de la alerta
+  useCurrentLocation?: boolean;                                                        // Usar ubicación actual en lugar de ciudad específica
 }
 
-// Nueva interfaz para recomendaciones de vestimenta
+/**
+ * Interface para recomendaciones de vestimenta
+ * Proporciona sugerencias de ropa basadas en las condiciones meteorológicas
+ */
 export interface ClothingRecommendation {
-  category: string;
-  items: string[];
-  icon: string;
-  priority: 'high' | 'medium' | 'low';
+  category: string;                    // Categoría de la recomendación (ej: "Abrigo", "Protección solar")
+  items: string[];                     // Lista de prendas o accesorios recomendados
+  icon: string;                        // Nombre del ícono SF Symbols para mostrar
+  priority: 'high' | 'medium' | 'low'; // Prioridad de la recomendación
 }
 
 export interface WeatherData {
@@ -191,6 +223,20 @@ export interface WeatherData {
   };
 }
 
+/**
+ * Obtiene datos meteorológicos completos para una ciudad específica
+ * Incluye pronóstico de 7 días, calidad del aire y alertas meteorológicas
+ * 
+ * @param city - Nombre de la ciudad, código postal, coordenadas (lat,lon) o código de aeropuerto
+ * @returns Promise con datos meteorológicos completos
+ * @throws Error si la ciudad no se encuentra o hay problemas con la API
+ * 
+ * @example
+ * ```typescript
+ * const weather = await fetchWeatherByCity('Madrid');
+ * console.log(weather.current.temp_c); // Temperatura actual en Celsius
+ * ```
+ */
 export const fetchWeatherByCity = async (city: string): Promise<WeatherData> => {
   try {
     const response = await fetch(
@@ -209,6 +255,20 @@ export const fetchWeatherByCity = async (city: string): Promise<WeatherData> => 
   }
 };
 
+/**
+ * Busca ciudades que coincidan con la consulta proporcionada
+ * Útil para implementar funcionalidad de autocompletado en búsquedas
+ * 
+ * @param query - Término de búsqueda (nombre de ciudad, región, país)
+ * @returns Promise con array de ciudades encontradas
+ * @throws Error si hay problemas con la búsqueda
+ * 
+ * @example
+ * ```typescript
+ * const cities = await searchCities('Mad');
+ * // Retorna ciudades como Madrid, Madeira, etc.
+ * ```
+ */
 export const searchCities = async (query: string): Promise<CityData[]> => {
   try {
     const response = await fetch(

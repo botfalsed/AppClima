@@ -1,3 +1,22 @@
+/**
+ * @fileoverview Componente de configuración de notificaciones para la aplicación del clima.
+ * 
+ * Este componente proporciona una interfaz completa para gestionar todas las configuraciones
+ * relacionadas con las notificaciones meteorológicas, incluyendo:
+ * - Configuración de ubicación (actual vs. ciudad específica)
+ * - Activación/desactivación de notificaciones y sus características (sonido, vibración)
+ * - Configuración de frecuencia de verificación del clima
+ * - Gestión de horas silenciosas para evitar notificaciones nocturnas
+ * - Selección de categorías específicas de alertas meteorológicas
+ * - Visualización de estadísticas de notificaciones
+ * - Historial completo de notificaciones enviadas
+ * - Funciones de prueba y limpieza
+ * 
+ * @author DSI
+ * @version 1.0.0
+ * @since 2024
+ */
+
 import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
@@ -14,39 +33,82 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import NotificationService, { NotificationSettings, PushNotification } from '@/services/notificationService';
 import { getCurrentLocation } from '@/services/weatherApi';
 
+/**
+ * Componente principal para la configuración de notificaciones meteorológicas.
+ * 
+ * Proporciona una interfaz completa para que los usuarios gestionen todas las
+ * configuraciones relacionadas con las notificaciones del clima, incluyendo
+ * ubicación, frecuencia, categorías de alertas, y preferencias de presentación.
+ * 
+ * @component
+ * @returns {JSX.Element} Interfaz de configuración de notificaciones
+ * 
+ * @example
+ * ```tsx
+ * import ConfiguracionNotificaciones from '@/components/clima/configuracionNotificaciones';
+ * 
+ * function App() {
+ *   return <ConfiguracionNotificaciones />;
+ * }
+ * ```
+ */
 export default function ConfiguracionNotificaciones() {
+  // ==================== ESTADO DE CONFIGURACIONES ====================
+  
+  /** Configuraciones principales de notificaciones con valores por defecto */
   const [settings, setSettings] = useState<NotificationSettings>({
-    enabled: true,
-    sound: true,
-    vibration: true,
-    checkInterval: 30,
+    enabled: true,              // Notificaciones habilitadas por defecto
+    sound: true,               // Sonido activado
+    vibration: true,           // Vibración activada
+    checkInterval: 30,         // Verificar cada 30 minutos
     quietHours: {
-      enabled: false,
-      start: '22:00',
-      end: '07:00',
+      enabled: false,          // Horas silenciosas desactivadas inicialmente
+      start: '22:00',         // Inicio de horas silenciosas (10 PM)
+      end: '07:00',           // Fin de horas silenciosas (7 AM)
     },
     categories: {
-      weather: true,
-      temperature: true,
-      rain: true,
-      wind: true,
-      uv: true,
-      airQuality: true,
+      weather: true,          // Alertas meteorológicas generales
+      temperature: true,      // Alertas de temperatura
+      rain: true,            // Alertas de lluvia
+      wind: true,            // Alertas de viento
+      uv: true,              // Alertas de índice UV
+      airQuality: true,      // Alertas de calidad del aire
     },
   });
 
+  // ==================== ESTADO DE LA INTERFAZ ====================
+  
+  /** Estado de carga inicial de configuraciones */
   const [loading, setLoading] = useState(true);
+  
+  /** Control de visibilidad del modal de horas silenciosas */
   const [showQuietHours, setShowQuietHours] = useState(false);
+  
+  /** Control de visibilidad del modal de historial */
   const [showHistory, setShowHistory] = useState(false);
+  
+  /** Historial de notificaciones enviadas */
   const [notificationHistory, setNotificationHistory] = useState<PushNotification[]>([]);
+
+  // ==================== CONFIGURACIÓN DE UBICACIÓN ====================
+  
+  /** Determina si usar ubicación actual o ciudad específica */
   const [useCurrentLocation, setUseCurrentLocation] = useState(true);
+  
+  /** Ciudad por defecto cuando no se usa ubicación actual */
   const [defaultCity, setDefaultCity] = useState('Madrid');
+  
+  /** Nombre de la ubicación actual detectada */
   const [currentLocationName, setCurrentLocationName] = useState('');
+
+  // ==================== ESTADÍSTICAS ====================
+  
+  /** Estadísticas de notificaciones para mostrar al usuario */
   const [stats, setStats] = useState<{
-    totalSent: number;
-    todaySent: number;
-    categoriesEnabled: number;
-    lastSent?: number;
+    totalSent: number;        // Total de notificaciones enviadas
+    todaySent: number;        // Notificaciones enviadas hoy
+    categoriesEnabled: number; // Número de categorías activas
+    lastSent?: number;        // Timestamp de la última notificación
   }>({
     totalSent: 0,
     todaySent: 0,
@@ -54,14 +116,32 @@ export default function ConfiguracionNotificaciones() {
     lastSent: undefined,
   });
 
+  /** Instancia singleton del servicio de notificaciones */
   const notificationService = NotificationService.getInstance();
 
+  // ==================== EFECTOS Y INICIALIZACIÓN ====================
+
+  /**
+   * Efecto de inicialización del componente.
+   * Carga todas las configuraciones, estadísticas y ubicación actual al montar el componente.
+   */
   useEffect(() => {
-    loadSettings();
-    loadStats();
-    loadCurrentLocation();
+    loadSettings();    // Cargar configuraciones guardadas
+    loadStats();       // Cargar estadísticas de notificaciones
+    loadCurrentLocation(); // Obtener ubicación actual
   }, []);
 
+  // ==================== FUNCIONES DE CARGA DE DATOS ====================
+
+  /**
+   * Obtiene y establece la ubicación actual del usuario.
+   * 
+   * Utiliza el servicio de geolocalización para obtener la ubicación actual
+   * y actualiza el nombre de la ubicación mostrado en la interfaz.
+   * 
+   * @async
+   * @function
+   */
   const loadCurrentLocation = async () => {
     try {
       const location = await getCurrentLocation();
@@ -73,6 +153,15 @@ export default function ConfiguracionNotificaciones() {
     }
   };
 
+  /**
+   * Carga las configuraciones de notificaciones desde el servicio.
+   * 
+   * Inicializa el servicio de notificaciones y obtiene las configuraciones
+   * actuales guardadas, actualizando el estado del componente.
+   * 
+   * @async
+   * @function
+   */
   const loadSettings = async () => {
     try {
       setLoading(true);
@@ -87,6 +176,15 @@ export default function ConfiguracionNotificaciones() {
     }
   };
 
+  /**
+   * Carga las estadísticas de notificaciones desde el servicio.
+   * 
+   * Obtiene información sobre el número total de notificaciones enviadas,
+   * las enviadas hoy, categorías activas y la última notificación.
+   * 
+   * @async
+   * @function
+   */
   const loadStats = async () => {
     try {
       const notificationStats = await notificationService.getNotificationStats();
@@ -96,6 +194,15 @@ export default function ConfiguracionNotificaciones() {
     }
   };
 
+  /**
+   * Carga el historial completo de notificaciones enviadas.
+   * 
+   * Obtiene todas las notificaciones enviadas previamente para mostrar
+   * en el modal de historial.
+   * 
+   * @async
+   * @function
+   */
   const loadHistory = async () => {
     try {
       const history = await notificationService.getNotificationHistory();
@@ -105,29 +212,61 @@ export default function ConfiguracionNotificaciones() {
     }
   };
 
+  // ==================== FUNCIONES DE ACTUALIZACIÓN ====================
+
+  /**
+   * Actualiza las configuraciones de notificaciones.
+   * 
+   * Combina las configuraciones actuales con las nuevas, actualiza el estado
+   * local y persiste los cambios a través del servicio de notificaciones.
+   * 
+   * @async
+   * @function
+   * @param {Partial<NotificationSettings>} newSettings - Configuraciones parciales a actualizar
+   */
   const updateSettings = async (newSettings: Partial<NotificationSettings>) => {
     try {
       const updatedSettings = { ...settings, ...newSettings };
       setSettings(updatedSettings);
       await notificationService.updateSettings(newSettings);
-      await loadStats();
+      await loadStats(); // Actualizar estadísticas después del cambio
     } catch (error) {
       console.error('Error updating settings:', error);
       Alert.alert('Error', 'No se pudieron guardar las configuraciones');
     }
   };
 
+  // ==================== ACCIONES DEL USUARIO ====================
+
+  /**
+   * Envía una notificación de prueba para verificar la configuración.
+   * 
+   * Utiliza el servicio de notificaciones para enviar una notificación de prueba
+   * y actualiza las estadísticas después del envío.
+   * 
+   * @async
+   * @function
+   */
   const sendTestNotification = async () => {
     try {
       await notificationService.sendTestNotification();
       Alert.alert('✅ Éxito', 'Notificación de prueba enviada');
-      await loadStats();
+      await loadStats(); // Actualizar estadísticas
     } catch (error) {
       console.error('Error sending test notification:', error);
       Alert.alert('Error', 'No se pudo enviar la notificación de prueba');
     }
   };
 
+  /**
+   * Borra el historial de notificaciones con confirmación del usuario.
+   * 
+   * Muestra un diálogo de confirmación y, si el usuario acepta, borra
+   * todo el historial de notificaciones y actualiza las estadísticas.
+   * 
+   * @async
+   * @function
+   */
   const clearHistory = async () => {
     Alert.alert(
       'Confirmar',
@@ -140,8 +279,8 @@ export default function ConfiguracionNotificaciones() {
           onPress: async () => {
             try {
               await notificationService.clearNotificationHistory();
-              setNotificationHistory([]);
-              await loadStats();
+              setNotificationHistory([]); // Limpiar historial local
+              await loadStats(); // Actualizar estadísticas
               Alert.alert('✅ Éxito', 'Historial borrado');
             } catch (error) {
               Alert.alert('Error', 'No se pudo borrar el historial');
@@ -152,10 +291,34 @@ export default function ConfiguracionNotificaciones() {
     );
   };
 
+  /**
+   * Alterna entre usar ubicación actual y ciudad específica.
+   * 
+   * Cambia el modo de ubicación entre automático (GPS) y manual (ciudad específica).
+   * 
+   * @function
+   */
   const toggleLocationMode = () => {
     setUseCurrentLocation(prev => !prev);
   };
 
+  // ==================== FUNCIONES DE UTILIDAD ====================
+
+  /**
+   * Formatea un timestamp en una fecha y hora legible.
+   * 
+   * Convierte un timestamp de JavaScript en una cadena formateada
+   * según la configuración regional española.
+   * 
+   * @function
+   * @param {number} timestamp - Timestamp en milisegundos
+   * @returns {string} Fecha y hora formateada (DD/MM/YYYY HH:MM)
+   * 
+   * @example
+   * ```typescript
+   * formatTime(1640995200000) // "01/01/2022 00:00"
+   * ```
+   */
   const formatTime = (timestamp: number) => {
     return new Date(timestamp).toLocaleString('es-ES', {
       day: '2-digit',
@@ -166,6 +329,22 @@ export default function ConfiguracionNotificaciones() {
     });
   };
 
+  /**
+   * Obtiene el icono apropiado para una categoría de notificación.
+   * 
+   * Mapea las categorías de notificaciones meteorológicas a sus iconos
+   * correspondientes del sistema de iconos SF Symbols.
+   * 
+   * @function
+   * @param {string} category - Categoría de la notificación
+   * @returns {string} Nombre del icono SF Symbol
+   * 
+   * @example
+   * ```typescript
+   * getCategoryIcon('rain') // 'cloud.rain.fill'
+   * getCategoryIcon('temperature') // 'thermometer'
+   * ```
+   */
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case 'weather-alert':
@@ -185,6 +364,23 @@ export default function ConfiguracionNotificaciones() {
     }
   };
 
+  // ==================== COMPONENTES DE RENDERIZADO ====================
+
+  /**
+   * Renderiza un elemento de configuración con switch.
+   * 
+   * Crea un componente reutilizable que muestra un icono, título, descripción
+   * y un switch para activar/desactivar la configuración.
+   * 
+   * @function
+   * @param {string} title - Título de la configuración
+   * @param {string} description - Descripción de la configuración
+   * @param {boolean} value - Estado actual del switch
+   * @param {(value: boolean) => void} onValueChange - Callback para cambios de estado
+   * @param {string} icon - Nombre del icono SF Symbol
+   * @param {string} color - Color del icono y switch (por defecto: '#4A90E2')
+   * @returns {JSX.Element} Elemento de configuración renderizado
+   */
   const renderSettingItem = (
     title: string,
     description: string,
@@ -210,6 +406,9 @@ export default function ConfiguracionNotificaciones() {
     </View>
   );
 
+  // ==================== RENDERIZADO PRINCIPAL ====================
+
+  // Mostrar pantalla de carga mientras se inicializan las configuraciones
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -222,9 +421,10 @@ export default function ConfiguracionNotificaciones() {
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scrollContainer}>
-        {/* Configuración de Ubicación */}
+        
+        {/* ==================== SECCIÓN: CONFIGURACIÓN DE UBICACIÓN ==================== */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📍 Configuración de Ubicación</Text>
+          <Text style={styles.sectionTitle}> Configuración de Ubicación</Text>
           
           <View style={styles.settingItem}>
             <View style={styles.settingIcon}>
@@ -264,7 +464,7 @@ export default function ConfiguracionNotificaciones() {
           )}
         </View>
 
-        {/* Configuraciones Generales */}
+        {/* ==================== SECCIÓN: CONFIGURACIONES GENERALES ==================== */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>⚙️ Configuración General</Text>
           
@@ -300,7 +500,7 @@ export default function ConfiguracionNotificaciones() {
           )}
         </View>
 
-        {/* Intervalo de Verificación */}
+        {/* ==================== SECCIÓN: INTERVALO DE VERIFICACIÓN ==================== */}
         {settings.enabled && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>⏰ Frecuencia de Verificación</Text>
@@ -331,7 +531,7 @@ export default function ConfiguracionNotificaciones() {
           </View>
         )}
 
-        {/* Horas Silenciosas */}
+        {/* ==================== SECCIÓN: HORAS SILENCIOSAS ==================== */}
         {settings.enabled && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>🌙 Horas Silenciosas</Text>
@@ -360,7 +560,7 @@ export default function ConfiguracionNotificaciones() {
           </View>
         )}
 
-        {/* Categorías de Notificaciones */}
+        {/* ==================== SECCIÓN: CATEGORÍAS DE NOTIFICACIONES ==================== */}
         {settings.enabled && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>📂 Categorías de Alertas</Text>
@@ -421,7 +621,7 @@ export default function ConfiguracionNotificaciones() {
           </View>
         )}
 
-        {/* Estadísticas */}
+        {/* ==================== SECCIÓN: ESTADÍSTICAS ==================== */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>📊 Estadísticas</Text>
           
@@ -447,7 +647,7 @@ export default function ConfiguracionNotificaciones() {
           )}
         </View>
 
-        {/* Acciones */}
+        {/* ==================== SECCIÓN: ACCIONES ==================== */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>🔧 Acciones</Text>
           
@@ -474,7 +674,7 @@ export default function ConfiguracionNotificaciones() {
         </View>
       </ScrollView>
 
-      {/* Modal de Historial */}
+      {/* ==================== MODAL: HISTORIAL DE NOTIFICACIONES ==================== */}
       <Modal
         animationType="slide"
         transparent={false}
@@ -524,19 +724,50 @@ export default function ConfiguracionNotificaciones() {
   );
 }
 
+// ==================== FUNCIONES AUXILIARES ====================
+
+/**
+ * Obtiene el color apropiado según la prioridad de la notificación.
+ * 
+ * Mapea los niveles de prioridad de las notificaciones a colores específicos
+ * para proporcionar una indicación visual clara de la importancia.
+ * 
+ * @function
+ * @param {string} priority - Nivel de prioridad ('high', 'normal', 'low')
+ * @returns {string} Código de color hexadecimal
+ * 
+ * @example
+ * ```typescript
+ * getPriorityColor('high')   // '#FF6B6B' (rojo)
+ * getPriorityColor('normal') // '#4A90E2' (azul)
+ * getPriorityColor('low')    // '#6c757d' (gris)
+ * ```
+ */
 const getPriorityColor = (priority: string) => {
   switch (priority) {
     case 'high':
-      return '#FF6B6B';
+      return '#FF6B6B';    // Rojo para alta prioridad
     case 'normal':
-      return '#4A90E2';
+      return '#4A90E2';    // Azul para prioridad normal
     case 'low':
-      return '#6c757d';
+      return '#6c757d';    // Gris para baja prioridad
     default:
-      return '#4A90E2';
+      return '#4A90E2';    // Azul por defecto
   }
 };
 
+// ==================== ESTILOS DEL COMPONENTE ====================
+
+/**
+ * Estilos para el componente ConfiguracionNotificaciones.
+ * 
+ * Define todos los estilos necesarios para la interfaz de configuración,
+ * incluyendo contenedores, secciones, elementos de configuración, modales,
+ * botones, estadísticas y elementos del historial.
+ * 
+ * Utiliza un esquema de colores consistente y espaciado uniforme para
+ * mantener una experiencia de usuario coherente.
+ */
 const styles = StyleSheet.create({
   container: {
     flex: 1,

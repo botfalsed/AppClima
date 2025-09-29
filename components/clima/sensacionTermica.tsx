@@ -1,4 +1,6 @@
+// Importaciones de React y hooks para el componente de sensación térmica
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+// Componentes de React Native para la interfaz de usuario
 import {
   StyleSheet,
   Text,
@@ -8,39 +10,56 @@ import {
   Switch,
   Alert,
 } from 'react-native';
+// Componente personalizado para iconos
 import { IconSymbol } from '@/components/ui/icon-symbol';
+// Servicios para obtener datos meteorológicos
 import { fetchWeatherByCoordinates, fetchAutoWeather } from '@/services/weatherApi';
+// Servicio de geolocalización
 import GeolocationService from '@/services/geolocationService';
 
+// Interfaz para datos de confort térmico
+// Incluye todos los parámetros necesarios para calcular la sensación térmica
 interface ThermalComfortData {
-  temperature: number;
-  feelsLike: number;
-  humidity: number;
-  windSpeed: number;
-  heatIndex: number;
-  windChill: number;
-  dewPoint: number;
-  comfortLevel: 'muy_frio' | 'frio' | 'fresco' | 'comodo' | 'calido' | 'caluroso' | 'muy_caluroso';
-  recommendations: string[];
+  temperature: number;      // Temperatura actual en grados Celsius
+  feelsLike: number;       // Sensación térmica calculada
+  humidity: number;        // Humedad relativa en porcentaje
+  windSpeed: number;       // Velocidad del viento en km/h
+  heatIndex: number;       // Índice de calor (sensación con humedad)
+  windChill: number;       // Sensación de frío por viento
+  dewPoint: number;        // Punto de rocío
+  comfortLevel: 'muy_frio' | 'frio' | 'fresco' | 'comodo' | 'calido' | 'caluroso' | 'muy_caluroso'; // Nivel de confort
+  recommendations: string[]; // Recomendaciones basadas en las condiciones
 }
 
+// Interfaz para el estado de error específico del componente
 interface ErrorState {
-  hasError: boolean;
-  message: string;
-  type: 'network' | 'location' | 'data' | 'unknown';
+  hasError: boolean;                                    // Indica si hay un error activo
+  message: string;                                      // Mensaje descriptivo del error
+  type: 'network' | 'location' | 'data' | 'unknown';  // Tipo específico de error para manejo diferenciado
 }
 
+// Componente principal para mostrar información de sensación térmica
+// Calcula y muestra índices de confort térmico, recomendaciones y análisis detallado
 export default function SensacionTermica() {
+  // Estado para controlar el indicador de carga
   const [loading, setLoading] = useState(true);
+  // Estado para manejo de errores con información detallada
   const [error, setError] = useState<ErrorState>({ hasError: false, message: '', type: 'unknown' });
+  // Bandera para usar ubicación actual vs ciudad específica
   const [useCurrentLocation, setUseCurrentLocation] = useState(true);
+  // Ciudad actual seleccionada o detectada
   const [currentCity, setCurrentCity] = useState('Pucallpa');
+  // Estado para almacenar datos calculados de confort térmico
   const [thermalData, setThermalData] = useState<ThermalComfortData | null>(null);
+  // Timestamp de la última actualización de datos
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  // Contador de reintentos para manejo de errores de red
   const [retryCount, setRetryCount] = useState(0);
 
-  const isMountedRef = useRef(true);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  // Referencias para evitar memory leaks y cancelar requests
+  const isMountedRef = useRef(true);                    // Verifica si el componente está montado
+  const abortControllerRef = useRef<AbortController | null>(null); // Controla cancelación de requests HTTP
+  // Instancia singleton del servicio de geolocalización
   const geolocationService = GeolocationService.getInstance();
 
   const loadThermalData = useCallback(async () => {

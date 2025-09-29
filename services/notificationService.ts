@@ -1,38 +1,46 @@
+// Importa AsyncStorage para persistir configuraciones de notificaciones
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// Importa componentes de React Native para alertas y detección de plataforma
 import { Alert, Platform } from 'react-native';
+// Importa el sistema de notificaciones de Expo
 import * as Notifications from 'expo-notifications';
+// Importa utilidades para detectar tipo de dispositivo
 import * as Device from 'expo-device';
+// Importa funciones para verificar alertas meteorológicas y su configuración
 import { checkAlerts, AlertConfig } from './weatherApi';
+// Importa el servicio de geolocalización para obtener ubicación actual
 import GeolocationService from './geolocationService';
 
+// Interface que define las configuraciones del servicio de notificaciones
 export interface NotificationSettings {
-  enabled: boolean;
-  sound: boolean;
-  vibration: boolean;
-  checkInterval: number; // en minutos
-  quietHours: {
-    enabled: boolean;
-    start: string; // formato HH:MM
-    end: string; // formato HH:MM
+  enabled: boolean;           // Si las notificaciones están habilitadas globalmente
+  sound: boolean;             // Si las notificaciones deben reproducir sonido
+  vibration: boolean;         // Si las notificaciones deben vibrar
+  checkInterval: number;      // Intervalo de verificación de alertas en minutos
+  quietHours: {               // Configuración de horas silenciosas
+    enabled: boolean;         // Si las horas silenciosas están habilitadas
+    start: string;            // Hora de inicio en formato HH:MM
+    end: string;              // Hora de fin en formato HH:MM
   };
-  categories: {
-    weather: boolean;
-    temperature: boolean;
-    rain: boolean;
-    wind: boolean;
-    uv: boolean;
-    airQuality: boolean;
+  categories: {               // Categorías de notificaciones que se pueden habilitar/deshabilitar
+    weather: boolean;         // Notificaciones generales del clima
+    temperature: boolean;     // Alertas de temperatura
+    rain: boolean;            // Alertas de lluvia
+    wind: boolean;            // Alertas de viento
+    uv: boolean;              // Alertas de índice UV
+    airQuality: boolean;      // Alertas de calidad del aire
   };
 }
 
+// Interface que define la estructura de una notificación push
 export interface PushNotification {
-  id: string;
-  title: string;
-  body: string;
-  data?: any;
-  timestamp: number;
-  category: string;
-  priority: 'low' | 'normal' | 'high';
+  id: string;                                    // Identificador único de la notificación
+  title: string;                                 // Título de la notificación
+  body: string;                                  // Cuerpo/mensaje de la notificación
+  data?: any;                                    // Datos adicionales opcionales
+  timestamp: number;                             // Marca de tiempo de cuando se creó
+  category: string;                              // Categoría de la notificación
+  priority: 'low' | 'normal' | 'high';          // Prioridad de la notificación
 }
 
 class NotificationService {

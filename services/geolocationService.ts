@@ -1,80 +1,104 @@
+// Importa el módulo de ubicación de Expo para acceso a GPS y servicios de localización
 import * as Location from 'expo-location';
+// Importa AsyncStorage para persistir datos de ubicación localmente
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Interface que define la estructura de datos de ubicación
 export interface LocationData {
-  latitude: number;
-  longitude: number;
-  city?: string;
-  country?: string;
-  timestamp: number;
+  latitude: number;    // Latitud en grados decimales
+  longitude: number;   // Longitud en grados decimales
+  city?: string;       // Nombre de la ciudad (opcional, obtenido por geocodificación inversa)
+  country?: string;    // Nombre del país (opcional)
+  timestamp: number;   // Marca de tiempo cuando se obtuvo la ubicación
 }
 
+// Interface para configuraciones del servicio de geolocalización
 export interface GeolocationSettings {
-  enabled: boolean;
-  autoUpdate: boolean;
-  updateInterval: number; // en minutos
-  accuracy: Location.LocationAccuracy;
-  lastUpdate?: number;
+  enabled: boolean;                        // Si el servicio está habilitado
+  autoUpdate: boolean;                     // Si debe actualizar automáticamente la ubicación
+  updateInterval: number;                  // Intervalo de actualización en minutos
+  accuracy: Location.LocationAccuracy;     // Nivel de precisión requerido
+  lastUpdate?: number;                     // Timestamp de la última actualización (opcional)
 }
 
+// Clase singleton para gestionar servicios de geolocalización
 class GeolocationService {
+  // Instancia única del servicio (patrón Singleton)
   private static instance: GeolocationService;
+  // Configuraciones del servicio de geolocalización
   private settings: GeolocationSettings;
+  // Ubicación actual almacenada en memoria
   private currentLocation: LocationData | null = null;
+  // Suscripción activa para actualizaciones automáticas de ubicación
   private locationSubscription: Location.LocationSubscription | null = null;
 
+  // Constructor privado para implementar patrón Singleton
   private constructor() {
+    // Configuración por defecto del servicio
     this.settings = {
-      enabled: true,
-      autoUpdate: true,
-      updateInterval: 30, // 30 minutos por defecto
-      accuracy: Location.LocationAccuracy.Balanced,
+      enabled: true,                                    // Servicio habilitado por defecto
+      autoUpdate: true,                                 // Actualizaciones automáticas habilitadas
+      updateInterval: 30,                               // Actualizar cada 30 minutos por defecto
+      accuracy: Location.LocationAccuracy.Balanced,     // Precisión balanceada (equilibrio entre batería y exactitud)
     };
   }
 
+  // Método estático para obtener la instancia única del servicio
   public static getInstance(): GeolocationService {
+    // Si no existe instancia, crear una nueva
     if (!GeolocationService.instance) {
       GeolocationService.instance = new GeolocationService();
     }
+    // Retornar la instancia única
     return GeolocationService.instance;
   }
 
-  // Inicializar el servicio
+  // Método para inicializar el servicio de geolocalización
   async initialize(): Promise<void> {
     try {
+      // Cargar configuraciones guardadas desde AsyncStorage
       await this.loadSettings();
+      // Solo proceder si el servicio está habilitado
       if (this.settings.enabled) {
+        // Solicitar permisos de ubicación al usuario
         await this.requestPermissions();
+        // Si las actualizaciones automáticas están habilitadas, iniciarlas
         if (this.settings.autoUpdate) {
           await this.startLocationUpdates();
         }
       }
     } catch (error) {
+      // Registrar error si falla la inicialización
       console.error('Error initializing geolocation service:', error);
     }
   }
 
-  // Solicitar permisos de ubicación
+  // Método para solicitar permisos de ubicación al usuario
   async requestPermissions(): Promise<boolean> {
     try {
+      // Solicitar permisos de ubicación en primer plano (foreground)
       const { status: foregroundStatus } = await Location.requestForegroundPermissionsAsync();
       
+      // Verificar si los permisos fueron concedidos
       if (foregroundStatus !== 'granted') {
         console.warn('Permiso de ubicación denegado');
         return false;
       }
 
-      // Solicitar permisos de background si está habilitada la actualización automática
+      // Solicitar permisos de ubicación en segundo plano si las actualizaciones automáticas están habilitadas
       if (this.settings.autoUpdate) {
         const { status: backgroundStatus } = await Location.requestBackgroundPermissionsAsync();
+        // Si no se conceden permisos de background, continuar solo con foreground
         if (backgroundStatus !== 'granted') {
           console.warn('Permiso de ubicación en background denegado');
           // Continuar sin background, solo foreground
         }
       }
 
+      // Retornar true si al menos los permisos de foreground fueron concedidos
       return true;
     } catch (error) {
+      // Registrar error y retornar false si falla la solicitud de permisos
       console.error('Error requesting location permissions:', error);
       return false;
     }

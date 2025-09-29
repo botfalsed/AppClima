@@ -1,96 +1,119 @@
+// Importar React y hooks para manejo de estado y efectos
 import React, { useState, useEffect } from 'react';
+// Importar componentes de React Native para la interfaz de usuario
 import { StyleSheet, Text, View, Switch, TouchableOpacity, TextInput, Alert, ScrollView } from 'react-native';
+// Importar componente de íconos personalizado
 import { IconSymbol } from '@/components/ui/icon-symbol';
+// Importar AsyncStorage para persistencia de datos local
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// Importar tipos y funciones de la API del clima
 import { AlertConfig, fetchCurrentWeather, WeatherData, getCurrentLocation } from '@/services/weatherApi';
+// Importar servicio de notificaciones y sus tipos
 import NotificationService, { NotificationSettings } from '@/services/notificationService';
 
-export default function AlertasPersonalizadas() {
-  const [alerts, setAlerts] = useState<AlertConfig[]>([
-    {
-      id: 'temp_alta',
-      type: 'temperature_high',
-      enabled: false,
-      value: 30,
-      city: 'Madrid',
-      message: ''
-    },
-    {
-      id: 'temp_baja',
-      type: 'temperature_low',
-      enabled: false,
-      value: 5,
-      city: 'Madrid',
-      message: ''
-    },
-    {
-      id: 'lluvia',
-      type: 'rain',
-      enabled: false,
-      value: 5,
-      city: 'Madrid',
-      message: ''
-    },
-    {
-      id: 'viento',
-      type: 'wind',
-      enabled: false,
-      value: 50,
-      city: 'Madrid',
-      message: ''
-    },
-    {
-      id: 'uv',
-      type: 'uv',
-      enabled: false,
-      value: 8,
-      city: 'Madrid',
-      message: ''
-    },
-    {
-      id: 'air_quality',
-      type: 'air_quality',
-      enabled: false,
-      value: 3,
-      city: 'Madrid',
-      message: ''
-    }
-  ]);
+// Componente funcional para gestionar alertas personalizadas del clima
+  export default function AlertasPersonalizadas() {
+    // Estado para gestionar las alertas configuradas por el usuario
+    // Configuración inicial con alertas predeterminadas deshabilitadas
+    const [alerts, setAlerts] = useState<AlertConfig[]>([
+      {
+        id: 'temp_alta',                    // Identificador único de la alerta
+        type: 'temperature_high',           // Tipo: temperatura alta
+        enabled: false,                     // Inicialmente deshabilitada
+        value: 30,                         // Umbral: 30°C
+        city: 'Madrid',                    // Ciudad por defecto
+        message: ''                        // Mensaje personalizado vacío
+      },
+      {
+        id: 'temp_baja',                    // Identificador único de la alerta
+        type: 'temperature_low',            // Tipo: temperatura baja
+        enabled: false,                     // Inicialmente deshabilitada
+        value: 5,                          // Umbral: 5°C
+        city: 'Madrid',                    // Ciudad por defecto
+        message: ''                        // Mensaje personalizado vacío
+      },
+      {
+        id: 'lluvia',                       // Identificador único de la alerta
+        type: 'rain',                       // Tipo: probabilidad de lluvia
+        enabled: false,                     // Inicialmente deshabilitada
+        value: 5,                          // Umbral: 5% de probabilidad
+        city: 'Madrid',                    // Ciudad por defecto
+        message: ''                        // Mensaje personalizado vacío
+      },
+      {
+        id: 'viento',                       // Identificador único de la alerta
+        type: 'wind',                       // Tipo: velocidad del viento
+        enabled: false,                     // Inicialmente deshabilitada
+        value: 50,                         // Umbral: 50 km/h
+        city: 'Madrid',                    // Ciudad por defecto
+        message: ''                        // Mensaje personalizado vacío
+      },
+      {
+        id: 'uv',                          // Identificador único de la alerta
+        type: 'uv',                        // Tipo: índice UV
+        enabled: false,                     // Inicialmente deshabilitada
+        value: 8,                          // Umbral: índice UV 8
+        city: 'Madrid',                    // Ciudad por defecto
+        message: ''                        // Mensaje personalizado vacío
+      },
+      {
+        id: 'air_quality',                 // Identificador único de la alerta
+        type: 'air_quality',               // Tipo: calidad del aire
+        enabled: false,                     // Inicialmente deshabilitada
+        value: 3,                          // Umbral: nivel 3 de calidad del aire
+        city: 'Madrid',                    // Ciudad por defecto
+        message: ''                        // Mensaje personalizado vacío
+      }
+    ]);
 
+  // Estado para almacenar los datos meteorológicos actuales
   const [currentWeather, setCurrentWeather] = useState<WeatherData | null>(null);
+  
+  // Estado para controlar si usar ubicación actual o ciudad específica
   const [useCurrentLocation, setUseCurrentLocation] = useState(true);
+  
+  // Estado para la ciudad actualmente seleccionada
   const [currentCity, setCurrentCity] = useState('Madrid');
+  
+  // Estado para la configuración de notificaciones
+  // Incluye todas las opciones de personalización de notificaciones
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>({
-    enabled: true,
-    sound: true,
-    vibration: true,
-    checkInterval: 30,
-    quietHours: {
-      enabled: false,
-      start: '22:00',
-      end: '07:00',
+    enabled: true,                         // Notificaciones habilitadas globalmente
+    sound: true,                          // Sonido en notificaciones
+    vibration: true,                      // Vibración en notificaciones
+    checkInterval: 30,                    // Intervalo de verificación en minutos
+    quietHours: {                         // Configuración de horas silenciosas
+      enabled: false,                     // Horas silenciosas deshabilitadas
+      start: '22:00',                     // Hora de inicio del silencio
+      end: '07:00',                       // Hora de fin del silencio
     },
-    categories: {
-      weather: true,
-      temperature: true,
-      rain: true,
-      wind: true,
-      uv: true,
-      airQuality: true,
+    categories: {                         // Categorías de notificaciones habilitadas
+      weather: true,                      // Notificaciones generales del clima
+      temperature: true,                  // Notificaciones de temperatura
+      rain: true,                         // Notificaciones de lluvia
+      wind: true,                         // Notificaciones de viento
+      uv: true,                          // Notificaciones de índice UV
+      airQuality: true,                   // Notificaciones de calidad del aire
     },
   });
+  
+  // Estado para controlar el indicador de carga
   const [isLoading, setIsLoading] = useState(false);
 
+  // Efecto para inicializar el componente al montarse
+  // Carga configuraciones guardadas y datos iniciales
   useEffect(() => {
-    loadAlerts();
-    loadNotificationSettings();
-    loadCurrentWeather();
-    initializeNotificationService();
-  }, []);
+    loadAlerts();                          // Cargar alertas guardadas del almacenamiento local
+    loadNotificationSettings();           // Cargar configuración de notificaciones
+    loadCurrentWeather();                 // Cargar datos meteorológicos actuales
+    initializeNotificationService();      // Inicializar el servicio de notificaciones
+  }, []); // Sin dependencias, se ejecuta solo al montar
 
+  // Efecto para recargar datos del clima cuando cambia la ubicación
+  // Se ejecuta cuando el usuario cambia entre ubicación actual y ciudad específica
   useEffect(() => {
-    loadCurrentWeather();
-  }, [useCurrentLocation, currentCity]);
+    loadCurrentWeather();                 // Recargar datos del clima con nueva ubicación
+  }, [useCurrentLocation, currentCity]); // Dependencias: ubicación actual y ciudad seleccionada
 
   const initializeNotificationService = async () => {
     const notificationService = NotificationService.getInstance();

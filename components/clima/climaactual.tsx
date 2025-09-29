@@ -1,16 +1,23 @@
+// Importar React y hooks necesarios para optimización de rendimiento
 import React, { useContext, useMemo, useCallback } from 'react';
+// Importar componentes básicos de React Native para la interfaz
 import { View, Text, StyleSheet, Image } from 'react-native';
+// Importar el contexto del clima para acceder a los datos globales
 import { WeatherContext } from '../../contexts/WeatherContext';
+// Importar utilidades para manejo de tiempo y zonas horarias
 import { getCurrentTime12HourInTimezone, isValidTimezone } from '../../utils/timeUtils';
 
+// Componente principal para mostrar el clima actual
 export default function ClimaActual() {
+  // Extraer datos del contexto del clima (datos, estado de carga, errores)
   const { weatherData, loading, error } = useContext(WeatherContext);
 
-  // Extraer datos de manera segura para los Hooks
+  // Extraer datos de manera segura para los Hooks (evita errores si weatherData es null)
   const current = weatherData?.current;
   const location = weatherData?.location;
 
-  // Memoizar la fecha y el día para evitar recálculos innecesarios
+  // Memoizar la información de fecha y día para evitar recálculos innecesarios
+  // Se recalcula solo cuando cambian los datos de ubicación
   const dateInfo = useMemo(() => {
     try {
       // Validar que location existe y tiene las propiedades necesarias
@@ -19,45 +26,50 @@ export default function ClimaActual() {
         throw new Error('Location no disponible');
       }
 
+      // Registrar datos de ubicación para debugging
       console.log('Location data:', {
         tz_id: location.tz_id,
         localtime: location.localtime,
         name: location.name
       });
 
+      // Obtener la zona horaria de la ubicación
       const timezone = location.tz_id;
       let currentDate: Date;
       
+      // Prioridad 1: Usar zona horaria específica si está disponible y es válida
       if (timezone && typeof timezone === 'string' && isValidTimezone(timezone)) {
-        // Usar la zona horaria específica de la ubicación
+        // Crear fecha usando la zona horaria específica de la ubicación
         currentDate = new Date(new Date().toLocaleString("en-US", { timeZone: timezone }));
         console.log('Usando timezone:', timezone, 'Fecha:', currentDate);
       } else if (location.localtime && typeof location.localtime === 'string') {
-        // Fallback: usar la fecha local de la API
+        // Prioridad 2: Usar la fecha local proporcionada por la API
         currentDate = new Date(location.localtime);
         console.log('Usando localtime:', location.localtime, 'Fecha:', currentDate);
       } else {
-        // Último fallback: usar fecha actual
+        // Prioridad 3: Usar fecha actual del sistema como último recurso
         currentDate = new Date();
         console.log('Usando fecha actual como fallback:', currentDate);
       }
       
-      // Validar que la fecha es válida
+      // Validar que la fecha obtenida es válida
       if (isNaN(currentDate.getTime())) {
         console.log('Fecha inválida, usando fecha actual');
         currentDate = new Date();
       }
       
+      // Arrays para nombres de días y meses en español
       const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
                          'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
       
-      const dayIndex = currentDate.getDay();
-      const monthIndex = currentDate.getMonth();
-      const day = currentDate.getDate();
-      const year = currentDate.getFullYear();
+      // Extraer componentes de la fecha
+      const dayIndex = currentDate.getDay();    // Índice del día de la semana (0-6)
+      const monthIndex = currentDate.getMonth(); // Índice del mes (0-11)
+      const day = currentDate.getDate();        // Día del mes (1-31)
+      const year = currentDate.getFullYear();   // Año completo
       
-      // Validar índices
+      // Validar que los índices están en rangos válidos
       if (dayIndex < 0 || dayIndex >= dayNames.length) {
         throw new Error(`Índice de día inválido: ${dayIndex}`);
       }
@@ -68,74 +80,89 @@ export default function ClimaActual() {
         throw new Error(`Día o año inválido: día=${day}, año=${year}`);
       }
       
+      // Obtener nombres formateados
       const dayName = dayNames[dayIndex];
       const month = monthNames[monthIndex];
       
+      // Registrar fecha formateada para debugging
       console.log('Fecha formateada:', { dayName, day, month, year });
       
+      // Retornar objeto con información de fecha formateada
       return {
-        dayName: dayName || 'Día',
-        fullDate: `${day} de ${month}, ${year}`
+        dayName: dayName || 'Día',                    // Nombre del día con fallback
+        fullDate: `${day} de ${month}, ${year}`       // Fecha completa formateada
       };
     } catch (error) {
+      // Manejo de errores: usar fecha actual como fallback
       console.log('Error formateando fecha:', error);
       const now = new Date();
       const dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
                          'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
       
+      // Retornar fecha actual formateada como fallback seguro
       return {
         dayName: dayNames[now.getDay()] || 'Día',
         fullDate: `${now.getDate()} de ${monthNames[now.getMonth()]}, ${now.getFullYear()}`
       };
     }
-  }, [location?.tz_id, location?.localtime, location?.name]);
+  }, [location?.tz_id, location?.localtime, location?.name]); // Dependencias del useMemo
 
-  // Memoizar los datos del clima actual para evitar recálculos
+  // Memoizar los datos del clima actual para evitar recálculos innecesarios
+  // Se recalcula solo cuando cambian los datos actuales del clima
   const weatherInfo = useMemo(() => {
+    // Verificar que existen datos actuales del clima
     if (!current) return null;
     
+    // Retornar objeto con datos del clima procesados y formateados
     return {
-      temperature: Math.round(current.temp_c),
-      feelsLike: Math.round(current.feelslike_c),
-      condition: current.condition?.text || 'N/A',
-      icon: current.condition?.icon ? `https:${current.condition.icon}` : null,
-      humidity: current.humidity,
-      windSpeed: current.wind_kph,
-      windDirection: current.wind_dir,
-      pressure: current.pressure_mb,
-      visibility: current.vis_km,
-      uvIndex: current.uv,
-      precipitation: current.precip_mm,
-      gustSpeed: current.gust_kph
+      temperature: Math.round(current.temp_c),                                    // Temperatura redondeada en Celsius
+      feelsLike: Math.round(current.feelslike_c),                                // Sensación térmica redondeada
+      condition: current.condition?.text || 'N/A',                               // Descripción del clima
+      icon: current.condition?.icon ? `https:${current.condition.icon}` : null,  // URL completa del ícono del clima
+      humidity: current.humidity,                                                 // Humedad relativa (%)
+      windSpeed: current.wind_kph,                                               // Velocidad del viento (km/h)
+      windDirection: current.wind_dir,                                           // Dirección del viento
+      pressure: current.pressure_mb,                                             // Presión atmosférica (mb)
+      visibility: current.vis_km,                                                // Visibilidad (km)
+      uvIndex: current.uv,                                                       // Índice UV
+      precipitation: current.precip_mm,                                          // Precipitación (mm)
+      gustSpeed: current.gust_kph                                                // Velocidad de ráfagas (km/h)
     };
-  }, [current]);
+  }, [current]); // Dependencia: datos actuales del clima
 
-  // Memoizar la hora local
+  // Memoizar la hora local para evitar recálculos constantes
+  // Se recalcula cuando cambian los datos de zona horaria o hora local
   const localTime = useMemo(() => {
     try {
-      // Usar la zona horaria de la ubicación si está disponible y es válida
+      // Obtener la zona horaria de la ubicación
       const timezone = location?.tz_id;
+      
+      // Prioridad 1: Usar zona horaria específica si está disponible y es válida
       if (timezone && isValidTimezone(timezone)) {
         return getCurrentTime12HourInTimezone(timezone);
       } else {
-        // Fallback: usar la hora local de la API
+        // Prioridad 2: Usar la hora local proporcionada por la API
         return new Date(location?.localtime || new Date()).toLocaleTimeString('es-ES', { 
-          hour: '2-digit', 
-          minute: '2-digit' 
+          hour: '2-digit',    // Formato de hora de 2 dígitos
+          minute: '2-digit'   // Formato de minutos de 2 dígitos
         });
       }
     } catch (error) {
+      // Manejo de errores en el formateo de hora
       console.log('Error mostrando hora local:', error);
-      // Fallback final: hora del sistema
+      // Prioridad 3: Usar hora del sistema como fallback final
       return new Date().toLocaleTimeString('es-ES', { 
         hour: '2-digit', 
         minute: '2-digit' 
       });
     }
-  }, [location?.tz_id, location?.localtime]);
+  }, [location?.tz_id, location?.localtime]); // Dependencias: zona horaria y hora local
 
-  // Condiciones de retorno después de todos los Hooks
+  // Condiciones de retorno temprano después de todos los Hooks
+  // IMPORTANTE: Todos los hooks deben ejecutarse antes de cualquier return
+  
+  // Estado de carga: mostrar indicador mientras se obtienen datos
   if (loading) {
     return (
       <View style={styles.container}>
@@ -144,6 +171,7 @@ export default function ClimaActual() {
     );
   }
 
+  // Estado de error: mostrar mensaje de error si algo falló
   if (error) {
     return (
       <View style={styles.container}>
@@ -152,6 +180,7 @@ export default function ClimaActual() {
     );
   }
 
+  // Verificar que existen datos del clima
   if (!weatherData) {
     return (
       <View style={styles.container}>
@@ -160,7 +189,7 @@ export default function ClimaActual() {
     );
   }
 
-  // Verificar que tenemos datos memoizados válidos
+  // Verificar que los datos memoizados del clima son válidos
   if (!weatherInfo) {
     return (
       <View style={styles.container}>

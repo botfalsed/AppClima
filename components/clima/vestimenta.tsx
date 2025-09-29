@@ -1,22 +1,35 @@
+// Importaciones de React y hooks para el componente de recomendaciones de vestimenta
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+// Componentes de React Native para la interfaz de usuario
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+// Componente personalizado para iconos
 import { IconSymbol } from '@/components/ui/icon-symbol';
+// Servicios y tipos para obtener datos meteorológicos y recomendaciones de vestimenta
 import { fetchCurrentWeather, getClothingRecommendations, WeatherData, ClothingRecommendation, getCurrentLocation } from '@/services/weatherApi';
 
-// Interfaz para el estado de error
+// Interfaz para el estado de error específico del componente de vestimenta
 interface ErrorState {
-  hasError: boolean;
-  message: string;
-  type: 'network' | 'location' | 'data' | 'unknown';
+  hasError: boolean;                                    // Indica si hay un error activo
+  message: string;                                      // Mensaje descriptivo del error
+  type: 'network' | 'location' | 'data' | 'unknown';  // Tipo específico de error para manejo diferenciado
 }
 
+// Componente principal para mostrar recomendaciones de vestimenta
+// Analiza las condiciones meteorológicas y sugiere ropa apropiada
 export default function RecomendacionesVestimenta() {
+  // Estado para almacenar datos meteorológicos básicos
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  // Estado para almacenar recomendaciones de vestimenta calculadas
   const [recommendations, setRecommendations] = useState<ClothingRecommendation[]>([]);
+  // Estado para controlar el indicador de carga
   const [isLoading, setIsLoading] = useState(true);
+  // Ciudad seleccionada por defecto para consultas
   const [selectedCity, setSelectedCity] = useState('Madrid');
+  // Bandera para usar ubicación actual vs ciudad seleccionada
   const [useCurrentLocation, setUseCurrentLocation] = useState(false);
+  // Estado para manejo de errores con información detallada
   const [error, setError] = useState<ErrorState>({ hasError: false, message: '', type: 'unknown' });
+  // Contador de reintentos para manejo de errores de red
   const [retryCount, setRetryCount] = useState(0);
   
   // Refs para evitar memory leaks

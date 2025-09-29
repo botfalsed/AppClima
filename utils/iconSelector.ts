@@ -1,5 +1,32 @@
 /**
- * Selecciona el ícono apropiado basado en el código de condición climática y si es de día o noche
+ * UTILIDAD DE SELECCIÓN DE ICONOS METEOROLÓGICOS
+ * 
+ * Este archivo contiene funciones para mapear códigos de condiciones climáticas
+ * a iconos de SF Symbols apropiados, considerando si es día o noche.
+ * 
+ * Funcionalidades principales:
+ * - Mapeo de códigos WeatherAPI a iconos SF Symbols
+ * - Diferenciación entre iconos de día y noche
+ * - Gradientes de color dinámicos basados en condiciones
+ * - Soporte completo para todas las condiciones meteorológicas
+ */
+
+/**
+ * Selecciona el ícono SF Symbol apropiado basado en el código de condición climática y período del día
+ * 
+ * @param conditionCode - Código numérico de condición de WeatherAPI (ej: 1000 = despejado)
+ * @param isDay - Indicador de período: 1 = día, 0 = noche
+ * @returns Nombre del ícono SF Symbol correspondiente
+ * 
+ * Códigos de condición soportados:
+ * - 1000: Despejado/Soleado
+ * - 1003: Parcialmente nublado
+ * - 1006/1009: Nublado/Cubierto
+ * - 1030/1135/1147: Niebla/Neblina
+ * - 1063/1180-1246: Lluvia (ligera a torrencial)
+ * - 1066/1210-1258: Nieve (ligera a intensa)
+ * - 1087/1273-1282: Tormentas eléctricas
+ * - Y muchos más...
  */
 export function getWeatherIcon(conditionCode: number, isDay: number): string {
   // Códigos de condición de WeatherAPI
@@ -133,7 +160,26 @@ export function getWeatherIcon(conditionCode: number, isDay: number): string {
 }
 
 /**
- * Obtiene colores dinámicos para el gradiente basado en las condiciones climáticas
+ * Obtiene colores dinámicos para el gradiente de fondo basado en las condiciones climáticas
+ * 
+ * @param conditionCode - Código numérico de condición de WeatherAPI
+ * @param isDay - Indicador de período: 1 = día, 0 = noche
+ * @returns Array de colores hexadecimales para crear gradientes CSS/React Native
+ * 
+ * Paletas de colores por condición:
+ * DÍA:
+ * - Despejado: Dorados y naranjas cálidos
+ * - Nublado: Azules y grises suaves
+ * - Lluvia: Azules profundos
+ * - Nieve: Blancos y grises claros
+ * - Tormenta: Grises oscuros y púrpuras
+ * 
+ * NOCHE:
+ * - Despejado: Azules nocturnos y púrpuras
+ * - Nublado: Grises oscuros
+ * - Lluvia: Azules nocturnos intensos
+ * - Nieve: Grises medios
+ * - Tormenta: Grises muy oscuros
  */
 export function getWeatherGradient(conditionCode: number, isDay: number): string[] {
   if (isDay === 1) {

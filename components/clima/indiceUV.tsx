@@ -1,13 +1,18 @@
+// Importaciones de React y hooks para el componente de índice UV
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+// Componentes de React Native para la interfaz de usuario
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+// Componente personalizado para iconos
 import { IconSymbol } from '@/components/ui/icon-symbol';
+// Servicios y tipos para obtener datos de índice UV y meteorológicos
 import { fetchCurrentWeather, fetchUVForecast, WeatherData, UVData, getCurrentLocation } from '@/services/weatherApi';
 
-// Interfaz para el estado de error
+// Interfaz para el estado de error específico del componente UV
+// Permite manejar diferentes tipos de errores de manera granular
 interface ErrorState {
-  hasError: boolean;
-  message: string;
-  type: 'network' | 'location' | 'data' | 'unknown';
+  hasError: boolean;                                    // Indica si hay un error activo
+  message: string;                                      // Mensaje descriptivo del error
+  type: 'network' | 'location' | 'data' | 'unknown';  // Tipo específico de error para manejo diferenciado
 }
 
 // Helper functions moved outside component
@@ -90,13 +95,22 @@ const formatTime = (time: string): string => {
   return `${hour.padStart(2, '0')}:00`;
 };
 
+// Componente principal para mostrar información del índice UV
+// Incluye pronóstico UV, recomendaciones de protección y consejos por tipo de piel
 export default function IndiceUV() {
+  // Estado para almacenar datos meteorológicos básicos
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  // Estado para almacenar datos específicos del pronóstico UV
   const [uvForecast, setUvForecast] = useState<UVData | null>(null);
+  // Estado para controlar el indicador de carga
   const [isLoading, setIsLoading] = useState(true);
+  // Ciudad seleccionada por defecto para consultas UV
   const [selectedCity, setSelectedCity] = useState('Madrid');
+  // Bandera para usar ubicación actual vs ciudad seleccionada
   const [useCurrentLocation, setUseCurrentLocation] = useState(false);
+  // Estado para manejo de errores con información detallada
   const [error, setError] = useState<ErrorState>({ hasError: false, message: '', type: 'unknown' });
+  // Contador de reintentos para manejo de errores de red
   const [retryCount, setRetryCount] = useState(0);
 
   // Refs para evitar memory leaks

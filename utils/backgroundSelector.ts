@@ -1,27 +1,67 @@
-// Función para seleccionar el fondo según el estado del clima
+/**
+ * UTILIDAD DE SELECCIÓN DE FONDOS METEOROLÓGICOS
+ * 
+ * Este archivo contiene funciones para mapear códigos de condiciones climáticas
+ * a imágenes de fondo apropiadas, considerando si es día o noche.
+ * 
+ * Funcionalidades principales:
+ * - Mapeo de códigos WeatherAPI a imágenes de fondo
+ * - Diferenciación entre fondos de día y noche
+ * - Soporte para todas las condiciones meteorológicas principales
+ * - Fallback a imagen predeterminada para códigos no reconocidos
+ * 
+ * Estructura de archivos de imagen:
+ * - /assets/images/soleado.jpg - Día despejado
+ * - /assets/images/nocheDespejada.jpg - Noche despejada
+ * - /assets/images/parcialmenteNublado.jpg - Día parcialmente nublado
+ * - /assets/images/nocheParcialDespejada.jpg - Noche parcialmente nublada
+ * - Y muchas más variaciones para diferentes condiciones...
+ */
+
+/**
+ * Selecciona la imagen de fondo apropiada basada en el código de condición climática y período del día
+ * 
+ * @param conditionCode - Código numérico de condición de WeatherAPI (ej: 1000 = despejado)
+ * @param isDay - Indicador de período: 1 = día, 0 = noche (por defecto: 1)
+ * @returns Referencia a la imagen de fondo correspondiente usando require()
+ * 
+ * Mapeo de condiciones principales:
+ * - 1000: Despejado/Soleado
+ * - 1003: Parcialmente nublado
+ * - 1006/1009: Nublado/Cubierto
+ * - 1030/1135/1147: Niebla/Bruma
+ * - 1150/1153/1168/1171: Llovizna
+ * - 1063/1180-1246: Lluvia (ligera a torrencial)
+ * - 1069/1204-1264: Aguanieve/Granizo
+ * - 1087/1273-1282: Tormentas eléctricas
+ * - 1066/1114-1258: Nieve (ligera a intensa)
+ */
 export const getWeatherBackground = (conditionCode: number, isDay: number = 1) => {
   // Códigos de condición climática de WeatherAPI.com
-  // https://www.weatherapi.com/docs/weather_conditions.json
+  // Referencia: https://www.weatherapi.com/docs/weather_conditions.json
   
-  // Soleado / Despejado
+  // CONDICIONES DESPEJADAS (Código 1000)
+  // Cielo completamente despejado, sin nubes
   if ([1000].includes(conditionCode)) {
     return isDay 
-      ? require('@/assets/images/soleado.jpg')
-      : require('@/assets/images/nocheDespejada.jpg');
+      ? require('@/assets/images/soleado.jpg')           // Día soleado brillante
+      : require('@/assets/images/nocheDespejada.jpg');   // Noche estrellada
   }
   
-  // Parcialmente nublado
+  // CONDICIONES PARCIALMENTE NUBLADAS (Código 1003)
+  // Algunas nubes dispersas, mayormente despejado
   if ([1003].includes(conditionCode)) {
     return isDay 
-      ? require('@/assets/images/parcialmenteNublado.jpg')
-      : require('@/assets/images/nocheParcialDespejada.jpg');
+      ? require('@/assets/images/parcialmenteNublado.jpg')      // Día con nubes dispersas
+      : require('@/assets/images/nocheParcialDespejada.jpg');   // Noche con algunas nubes
   }
   
-  // Nublado / Muy nublado
+  // CONDICIONES NUBLADAS (Códigos 1006, 1009)
+  // Cielo cubierto de nubes, poca o ninguna luz solar directa
   if ([1006, 1009].includes(conditionCode)) {
     return isDay 
-      ? require('@/assets/images/nublado_dia.jpg') // Nublado de día
-      : require('@/assets/images/nublado_noche.jpg'); // Nublado de noche (usar imagen nocturna)
+      ? require('@/assets/images/nublado_dia.jpg')       // Día gris y nublado
+      : require('@/assets/images/nublado_noche.jpg');    // Noche cubierta
   }
   
   // Niebla / Bruma
@@ -66,9 +106,15 @@ export const getWeatherBackground = (conditionCode: number, isDay: number = 1) =
       : require('@/assets/images/nieve_noche.jpg'); // Nieve de noche (temporal)
   }
   
-  // Fondo predeterminado
+  // FONDO PREDETERMINADO
+  // Se usa cuando no se reconoce el código de condición o como fallback
   return require('@/assets/images/clima.jpg');
 };
 
-// Alias para compatibilidad
+/**
+ * Alias para compatibilidad con versiones anteriores
+ * Mantiene la misma funcionalidad que getWeatherBackground
+ * 
+ * @deprecated Usar getWeatherBackground en su lugar
+ */
 export const getBackgroundImage = getWeatherBackground;

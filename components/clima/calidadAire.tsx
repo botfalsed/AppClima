@@ -1,13 +1,18 @@
+// Importaciones de React y hooks necesarios para el componente
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+// Componentes de React Native para la interfaz de usuario
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+// Componente personalizado para iconos
 import { IconSymbol } from '@/components/ui/icon-symbol';
+// Servicios y tipos para obtener datos meteorológicos y de calidad del aire
 import { fetchCurrentWeather, fetchAirQuality, WeatherData, AirQualityData, getCurrentLocation } from '@/services/weatherApi';
 
-// Interfaz para el estado de error
+// Interfaz para el estado de error con tipos específicos
+// Permite manejar diferentes tipos de errores de manera granular
 interface ErrorState {
-  hasError: boolean;
-  message: string;
-  type: 'network' | 'location' | 'data' | 'unknown';
+  hasError: boolean;                                    // Indica si hay un error activo
+  message: string;                                      // Mensaje descriptivo del error
+  type: 'network' | 'location' | 'data' | 'unknown';  // Tipo específico de error para manejo diferenciado
 }
 
 // Helper functions moved outside component
@@ -116,18 +121,27 @@ const formatPollutantValue = (value: number, unit: string): string => {
   return `${value.toFixed(1)} ${unit}`;
 };
 
+// Componente principal para mostrar información de calidad del aire
+// Incluye datos de contaminantes, índice AQI, recomendaciones de salud y ubicación
 export default function CalidadAire() {
+  // Estado para almacenar datos meteorológicos básicos
   const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
+  // Estado para almacenar datos específicos de calidad del aire
   const [airQualityData, setAirQualityData] = useState<AirQualityData | null>(null);
+  // Estado para controlar el indicador de carga
   const [isLoading, setIsLoading] = useState(true);
+  // Ciudad seleccionada por defecto para consultas
   const [selectedCity, setSelectedCity] = useState('Madrid');
+  // Bandera para usar ubicación actual vs ciudad seleccionada
   const [useCurrentLocation, setUseCurrentLocation] = useState(false);
+  // Estado para manejo de errores con información detallada
   const [error, setError] = useState<ErrorState>({ hasError: false, message: '', type: 'unknown' });
+  // Contador de reintentos para manejo de errores de red
   const [retryCount, setRetryCount] = useState(0);
 
-  // Refs para evitar memory leaks
-  const isMountedRef = useRef(true);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  // Referencias para evitar memory leaks y cancelar requests
+  const isMountedRef = useRef(true);                    // Verifica si el componente está montado
+  const abortControllerRef = useRef<AbortController | null>(null); // Controla cancelación de requests HTTP
 
   // Cleanup en unmount
   useEffect(() => {
